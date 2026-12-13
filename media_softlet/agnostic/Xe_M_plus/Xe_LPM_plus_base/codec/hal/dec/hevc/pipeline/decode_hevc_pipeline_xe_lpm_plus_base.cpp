@@ -24,6 +24,7 @@
 //! \brief    Defines the interface for hevc decode pipeline
 //!
 #include "decode_hevc_pipeline_xe_lpm_plus_base.h"
+#include <cstdlib>
 #include "decode_huc_s2l_packet_xe_lpm_plus_base.h"
 #include "decode_hevc_packet_front_end_xe_lpm_plus_base.h"
 #include "decode_hevc_packet_back_end_xe_lpm_plus_base.h"
@@ -132,6 +133,17 @@ MOS_STATUS HevcPipelineXe_Lpm_Plus_Base::InitScalabOption(HevcBasicFeature &basi
     if (!basicFeature.m_shortFormatInUse && basicFeature.m_hevcSubsetParams == nullptr)
     {
         scalPars.disableRealTile = true;
+    }
+
+    // Local patch (Tower, 2026-12-13): HEVC real-tile scalability (one frame split across two VDBOXes as a
+    // width-2 parallel submission) hangs GT1 on BMG (Arc B580). Release builds can't turn it off, so it is
+    // off here unless IHD_HEVC_REAL_TILE=1.
+    {
+        const char *realTileEnv = getenv("IHD_HEVC_REAL_TILE");
+        if (realTileEnv == nullptr || realTileEnv[0] != '1')
+        {
+            scalPars.disableRealTile = true;
+        }
     }
 
     scalPars.disableVirtualTile = true;
